@@ -157,5 +157,5 @@ private struct CoachView: View {
 }
 
 private extension CGFloat {
-    var clampedToUnitInterval: CGFloat { min(1, max(0, self)) }
+    var clampedToUnitInterval: CGFloat { Swift.min(1, Swift.max(0, self)) }
 }
