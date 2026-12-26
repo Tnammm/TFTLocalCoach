@@ -25,7 +25,7 @@
         };
         A0F100000000000000000003 = {
             isa = PBXGroup;
-            children = (A0F100000000000000000006, A0F100000000000000000007, A0F100000000000000000008,);
+            children = (A0F100000000000000000006, A0F100000000000000000007, A0F100000000000000000008, A0F100000000000000000017, A0F100000000000000000019,);
             path = TFTLocalCoach;
             sourceTree = "<group>";
         };
@@ -53,7 +53,7 @@
         A0F10000000000000000000A = {
             isa = PBXSourcesBuildPhase;
             buildActionMask = 2147483647;
-            files = (A0F10000000000000000000B, A0F10000000000000000000C, A0F10000000000000000000D,);
+            files = (A0F10000000000000000000B, A0F10000000000000000000C, A0F10000000000000000000D, A0F100000000000000000018,);
             runOnlyForDeploymentPostprocessing = 0;
         };
         A0F10000000000000000000B = { isa = PBXBuildFile; fileRef = A0F100000000000000000006; };
@@ -87,12 +87,14 @@
             isa = XCBuildConfiguration;
             buildSettings = {
                 CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 1;
+                CURRENT_PROJECT_VERSION = 2;
                 GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_FILE = TFTLocalCoach/Info.plist;
                 INFOPLIST_KEY_CFBundleDisplayName = "TFT Local Coach";
                 INFOPLIST_KEY_UILaunchScreen_Generation = YES;
                 INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-                MARKETING_VERSION = 0.1.0;
+                MARKETING_VERSION = 0.2.0;
+                OTHER_LDFLAGS = ("-weak_framework", ScreenCaptureKit,);
                 PRODUCT_BUNDLE_IDENTIFIER = com.example.tftlocalcoach;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 TARGETED_DEVICE_FAMILY = 1;
@@ -103,18 +105,23 @@
             isa = XCBuildConfiguration;
             buildSettings = {
                 CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 1;
+                CURRENT_PROJECT_VERSION = 2;
                 GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_FILE = TFTLocalCoach/Info.plist;
                 INFOPLIST_KEY_CFBundleDisplayName = "TFT Local Coach";
                 INFOPLIST_KEY_UILaunchScreen_Generation = YES;
                 INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-                MARKETING_VERSION = 0.1.0;
+                MARKETING_VERSION = 0.2.0;
+                OTHER_LDFLAGS = ("-weak_framework", ScreenCaptureKit,);
                 PRODUCT_BUNDLE_IDENTIFIER = com.example.tftlocalcoach;
                 PRODUCT_NAME = "$(TARGET_NAME)";
                 TARGETED_DEVICE_FAMILY = 1;
             };
             name = Release;
         };
+        A0F100000000000000000017 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveCoach.swift; sourceTree = "<group>"; };
+        A0F100000000000000000018 = { isa = PBXBuildFile; fileRef = A0F100000000000000000017; };
+        A0F100000000000000000019 = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
     };
     rootObject = A0F100000000000000000001;
 }

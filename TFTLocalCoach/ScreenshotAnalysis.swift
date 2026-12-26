@@ -29,7 +29,10 @@ enum ScreenshotAnalysis {
     }
 
     static func analyze(_ data: Data, calibration: Calibration, plan: CoachPlan) throws -> String {
-        let image = try image(from: data)
+        try reading(image(from: data), calibration: calibration, plan: plan).advice(for: plan)
+    }
+
+    static func reading(_ image: CGImage, calibration: Calibration, plan: CoachPlan) throws -> CoachReading {
         let aspectRatio = Double(image.width) / Double(image.height)
         guard abs(aspectRatio / calibration.aspectRatio - 1) < 0.04 else { throw ScreenshotError.differentLayout }
 
@@ -54,7 +57,7 @@ enum ScreenshotAnalysis {
                 return result.string
             }
         }
-        return CoachReading(text: text).advice(for: plan)
+        return CoachReading(text: text)
     }
 }
 
@@ -71,8 +74,7 @@ struct AnalyzeTFTScreenshot: AppIntent {
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
         let data = UserDefaults.standard.data(forKey: Calibration.storageKey) ?? Data()
-        guard let calibration = Calibration.decode(data),
-              [CoachRegion.gold, .level, .shop].allSatisfy({ calibration.regions[$0] != nil }) else {
+        guard let calibration = Calibration.decode(data), calibration.isReady else {
             return .result(value: "Mở TFT Local Coach để đánh dấu vùng vàng, cấp và cửa hàng trước.")
         }
         let advice = try ScreenshotAnalysis.analyze(screenshot.data, calibration: calibration, plan: .saved())

@@ -21,6 +21,10 @@ struct Calibration: Codable {
 
     static let storageKey = "coachCalibration"
 
+    var isReady: Bool {
+        regions[.gold] != nil && regions[.level] != nil && regions[.shop] != nil
+    }
+
     static func decode(_ data: Data) -> Self? {
         try? JSONDecoder().decode(Self.self, from: data)
     }
@@ -52,9 +56,14 @@ struct CoachReading {
     let experienceNeeded: Int?
     let shop: [String]
 
+    struct Advice: Sendable {
+        let text: String
+        let cue: String?
+    }
+
     init(text: [CoachRegion: [String]]) {
         let goldValues = Set((text[.gold] ?? []).compactMap { Int($0.trimmingCharacters(in: .whitespaces)) })
-        gold = goldValues.count == 1 ? goldValues.first : nil
+        gold = goldValues.count == 1 ? goldValues.first.flatMap { (0...999).contains($0) ? $0 : nil } : nil
         let digits = Self.firstMatch(#"^\s*(?:(?:level|lv\.?|cấp)\s*)?([0-9]{1,2})\s*$"#, in: text[.level] ?? [])
         level = digits?.first.flatMap(Int.init).flatMap { (1...11).contains($0) ? $0 : nil }
 
@@ -68,6 +77,10 @@ struct CoachReading {
     }
 
     func advice(for plan: CoachPlan) -> String {
+        recommendation(for: plan).text
+    }
+
+    func recommendation(for plan: CoachPlan) -> Advice {
         let goldLabel = gold.map { String($0) } ?? "?"
         let levelLabel = level.map { String($0) } ?? "?"
         let summary = "\(goldLabel) vàng · Cấp \(levelLabel)"
@@ -76,32 +89,38 @@ struct CoachReading {
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !Self.normalized($0).isEmpty }
 
-        if let target = targets.first(where: { shopNames.contains(Self.normalized($0)) }), (gold ?? 0) > 0 {
-            return "\(summary)\nƯu tiên \(target) nếu đủ tiền và vẫn cần tướng này. Kiểm tra giá trên thẻ."
+        func result(_ text: String, cue: String? = nil) -> Advice {
+            Advice(text: "\(summary)\n\(text)", cue: cue)
         }
-        guard let gold, gold >= 0, let level else {
-            return "\(summary)\nChưa đọc chắc vàng hoặc cấp. Mở shop và chụp lại."
+        guard let gold, let level else {
+            return result("Chưa đọc chắc vàng hoặc cấp. Kiểm tra vùng đọc.")
+        }
+        if let target = targets.first(where: { shopNames.contains(Self.normalized($0)) }), gold > 0 {
+            return result("Ưu tiên \(target) nếu đủ tiền và vẫn cần tướng này. Kiểm tra giá trên thẻ.",
+                          cue: "Có \(target) trong cửa hàng. Kiểm tra giá trước khi mua.")
         }
         guard !targets.isEmpty, !shopNames.subtracting([""]).isEmpty else {
-            return "\(summary)\nNhập tướng mục tiêu và kiểm tra vùng tên tướng trước khi quyết định roll."
+            return result("Nhập tướng mục tiêu và kiểm tra vùng tên tướng trước khi quyết định roll.")
         }
         if level < plan.targetLevel {
             guard let experienceNeeded else {
-                return "\(summary)\nGiữ vàng. Cần đọc XP hiện tại để tính chi phí lên cấp."
+                return result("Giữ vàng. Cần đọc XP hiện tại để tính chi phí lên cấp.")
             }
             let cost = ((experienceNeeded + 3) / 4) * 4
             if gold - cost >= plan.reserve {
-                return "\(summary)\nCó thể lên cấp \(level + 1). Ước tính tốn \(cost) vàng, còn \(gold - cost)."
+                return result("Có thể lên cấp \(level + 1). Ước tính tốn \(cost) vàng, còn \(gold - cost).",
+                              cue: "Có thể lên cấp \(level + 1).")
             }
-            return "\(summary)\nGiữ vàng. Lên cấp ngay sẽ khiến vàng còn lại dưới mốc \(plan.reserve)."
+            return result("Giữ vàng. Lên cấp ngay sẽ khiến vàng còn lại dưới mốc \(plan.reserve).", cue: "Giữ vàng.")
         }
         if level == plan.targetLevel && gold - 2 >= plan.reserve {
             guard shopNames.subtracting([""]).count >= 3 else {
-                return "\(summary)\nChưa đọc đủ tên trong shop để gợi ý roll. Kiểm tra vùng tên tướng."
+                return result("Chưa đọc đủ tên trong shop để gợi ý roll. Kiểm tra vùng tên tướng.")
             }
-            return "\(summary)\nCó thể roll một lần để tìm tướng mục tiêu. Sau đó còn \(gold - 2) vàng."
+            return result("Có thể roll một lần để tìm tướng mục tiêu. Sau đó còn \(gold - 2) vàng.",
+                          cue: "Có thể roll một lần.")
         }
-        return "\(summary)\nGiữ vàng theo kế hoạch roll cấp \(plan.targetLevel), chừa \(plan.reserve) vàng."
+        return result("Giữ vàng theo kế hoạch roll cấp \(plan.targetLevel), chừa \(plan.reserve) vàng.", cue: "Giữ vàng.")
     }
 
     private static func normalized(_ text: String) -> String {

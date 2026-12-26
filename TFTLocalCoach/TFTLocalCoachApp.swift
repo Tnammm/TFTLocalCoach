@@ -33,6 +33,14 @@ private struct CoachView: View {
                     Stepper("Chừa \(reserve) vàng", value: $reserve, in: 0...80, step: 5)
                 }
 
+                Section("Cập nhật trực tiếp") {
+                    if #available(iOS 27.0, *) {
+                        LiveCoachControls(calibration: Calibration.decode(savedCalibration), plan: plan)
+                    } else {
+                        Text("Chế độ trực tiếp cần iOS 27 trở lên. Bạn vẫn có thể phân tích ảnh hoặc dùng Phím tắt.")
+                    }
+                }
+
                 Section("Hiệu chỉnh ảnh TFT") {
                     PhotosPicker(selection: $selection, matching: .images) {
                         Label("Chọn ảnh đã mở shop", systemImage: "photo")
@@ -67,9 +75,11 @@ private struct CoachView: View {
     }
 
     private var ready: Bool {
-        guard let calibration else { return false }
-        return calibration.regions[.gold] != nil && calibration.regions[.level] != nil
-            && calibration.regions[.shop] != nil
+        calibration?.isReady == true
+    }
+
+    private var plan: CoachPlan {
+        CoachPlan(champions: champions, targetLevel: targetLevel, reserve: reserve)
     }
 
     private func screenshotView(_ preview: UIImage, calibration: Calibration) -> some View {
@@ -141,7 +151,7 @@ private struct CoachView: View {
 
     private func analyzePhoto() {
         guard let screenshot, let calibration else { return }
-        let plan = CoachPlan(champions: champions, targetLevel: targetLevel, reserve: reserve)
+        let plan = self.plan
         processing = true
         Task { @MainActor in
             defer { processing = false }

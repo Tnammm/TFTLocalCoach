@@ -36,7 +36,15 @@ Bản thử nghiệm đọc ảnh chụp màn hình trên iPhone bằng Apple Vi
 
 Ví dụ, với 42 vàng, cấp 5 và `8/20` XP, kế hoạch roll ở cấp 6 và chừa 30 vàng cho phép mua 12 vàng XP để lên cấp 6. Nếu tướng mục tiêu xuất hiện trong shop, app ưu tiên báo tên tướng đó và nhắc kiểm tra giá.
 
-## Gọi khi TFT đang mở
+## Cập nhật trực tiếp trên iOS 27 trở lên
+
+1. Hiệu chỉnh ảnh và nhập tướng ưu tiên theo hướng dẫn ở trên. Xoay iPhone ngang như khi chụp ảnh hiệu chỉnh.
+2. Chọn **Bật cập nhật trực tiếp**, xác nhận chia sẻ màn hình của iOS, rồi chuyển sang TFT và mở cửa hàng.
+3. App đọc tối đa khoảng một khung hình mỗi giây. Nếu gợi ý giữ nguyên qua hai lần đọc, app đọc gợi ý mới bằng tiếng Việt khi TFT ở phía trước. Để dừng, dùng nút của hệ thống hoặc quay lại app và bấm **Dừng cập nhật**.
+
+Chế độ này phân tích trên iPhone, không lưu hay gửi khung hình. Hãy thử với chế độ luyện tập. Riot không cho phép công cụ bên ngoài đưa ra chỉ dẫn theo trạng thái trận PvP đang diễn ra. [Chính sách TFT của Riot](https://developer.riotgames.com/docs/tft#general-teamfight-tactics-policy)
+
+## Gọi nhanh bằng Phím tắt
 
 1. Tạo phím tắt mới trong **Phím tắt**. Thêm **Chụp ảnh màn hình** (*Take Screenshot*).
 2. Thêm tác vụ **Phân tích ảnh TFT** của **TFT Local Coach**. Chọn ảnh từ bước đầu làm đầu vào. Nếu Phím tắt không nối được kiểu ảnh, thêm **Chuyển đổi hình ảnh** (*Convert Image*) sang PNG ở giữa.
