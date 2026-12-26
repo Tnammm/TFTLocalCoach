@@ -40,9 +40,19 @@ Ví dụ, với 42 vàng, cấp 5 và `8/20` XP, kế hoạch roll ở cấp 6 v
 
 1. Hiệu chỉnh ảnh và nhập tướng ưu tiên theo hướng dẫn ở trên. Xoay iPhone ngang như khi chụp ảnh hiệu chỉnh.
 2. Chọn **Bật cập nhật trực tiếp**, xác nhận chia sẻ màn hình của iOS, rồi chuyển sang TFT và mở cửa hàng.
-3. App đọc tối đa khoảng một khung hình mỗi giây. Nếu gợi ý giữ nguyên qua hai lần đọc, app đọc gợi ý mới bằng tiếng Việt khi TFT ở phía trước. Để dừng, dùng nút của hệ thống hoặc quay lại app và bấm **Dừng cập nhật**.
+3. App đọc tối đa khoảng một khung hình mỗi giây. Khi gợi ý ổn định qua hai lần đọc, app có thể báo bằng giọng nói và cập nhật thẻ **Live Activity**. Nhấn giữ thẻ trên **Dynamic Island** khi iOS hiển thị nó để xem gợi ý và giải thích. Bạn cũng có thể xem thẻ trên màn hình khóa. Trên Windows khi ký lại IPA, giữ phần mở rộng `CoachMenuWidget` để iOS hiển thị thẻ.
+4. Nếu muốn gọi menu tạm thời trong game, tạo Phím tắt gồm **Xem menu TFT trực tiếp → Hiển thị kết quả**, rồi gán vào nút Tác vụ hoặc Chạm mặt sau. Thao tác này đọc kết quả mới nhất của thẻ đang chạy, vì vậy cần cho phép Live Activities trên iPhone.
+5. Để dừng, dùng nút chia sẻ màn hình của iOS hoặc quay lại app và bấm **Dừng cập nhật**.
+
+Menu trong app luôn hiển thị gợi ý hiện tại. Vị trí và thời điểm thẻ nổi xuất hiện do iOS quyết định. [Live Activities trên iPhone](https://support.apple.com/guide/iphone/view-live-activities-in-the-dynamic-island-iph28f50d10d/ios)
 
 Chế độ này phân tích trên iPhone, không lưu hay gửi khung hình. Hãy thử với chế độ luyện tập. Riot không cho phép công cụ bên ngoài đưa ra chỉ dẫn theo trạng thái trận PvP đang diễn ra. [Chính sách TFT của Riot](https://developer.riotgames.com/docs/tft#general-teamfight-tactics-policy)
+
+## Giải thích gợi ý bằng AI
+
+Mở **AI trên iPhone → Giải thích gợi ý bằng AI** trước khi bắt đầu phiên trực tiếp. Trên thiết bị hỗ trợ Apple Intelligence, Apple Foundation Models nhận phần văn bản mà Vision đã đọc và giải thích gợi ý bằng tiếng Việt. Tính năng này cũng hoạt động với ảnh đã lưu trên iOS 26 trở lên nếu model trên máy hỗ trợ tiếng Việt. [Apple Foundation Models](https://developer.apple.com/documentation/foundationmodels/systemlanguagemodel)
+
+Coach tính ngay các phương án mua, roll hoặc lên cấp bằng vàng, XP và danh sách tướng bạn chọn. Model bổ sung lời giải thích khi có kết quả, còn gợi ý cơ bản vẫn hiện nếu model bận hoặc chưa sẵn sàng.
 
 ## Gọi nhanh bằng Phím tắt
 

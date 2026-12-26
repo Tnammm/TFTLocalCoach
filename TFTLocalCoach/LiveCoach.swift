@@ -1,3 +1,4 @@
+import ActivityKit
 import AVFoundation
 import Combine
 import CoreImage
@@ -12,7 +13,8 @@ final class LiveCoach: NSObject, ObservableObject, SCContentSharingPickerObserve
     @Published private(set) var active = false
     @Published private(set) var busy = false
     @Published private(set) var status = ""
-    @Published private(set) var result = ""
+    @Published private(set) var result: CoachReading.Advice?
+    @Published private(set) var explanation: String?
 
     private let picker = SCContentSharingPicker.shared
     private let voice = AVSpeechSynthesizer()
@@ -25,8 +27,16 @@ final class LiveCoach: NSObject, ObservableObject, SCContentSharingPickerObserve
     private var previousCue: String?
     private var spokenCue: String?
     private var spokenAt = -Double.infinity
+    private var activity: Activity<CoachActivityAttributes>?
+    private var activityUpdate: Task<Void, Never>?
+    private var lastCard: CoachActivityAttributes.ContentState?
+    private var cardUpdatedAt = -Double.infinity
+    private var usesLocalAI = false
+    private var explainTask: Task<Void, Never>?
+    private var requestedCue: String?
+    private var requestedAt = -Double.infinity
 
-    func present(calibration: Calibration, plan: CoachPlan) {
+    func present(calibration: Calibration, plan: CoachPlan, aiEnabled: Bool) {
         guard !active, !busy else { return }
         guard calibration.isReady, !plan.champions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             status = "Hiệu chỉnh ảnh và nhập tướng ưu tiên trước khi bật."
@@ -34,7 +44,10 @@ final class LiveCoach: NSObject, ObservableObject, SCContentSharingPickerObserve
         }
         pendingCalibration = calibration
         pendingPlan = plan
-        result = ""
+        result = nil
+        explanation = nil
+        usesLocalAI = aiEnabled
+        startMenuCard()
         busy = true
         status = "Chờ bạn xác nhận chia sẻ màn hình."
         var configuration = SCContentSharingPickerConfiguration()
@@ -93,6 +106,18 @@ final class LiveCoach: NSObject, ObservableObject, SCContentSharingPickerObserve
         previousCue = nil
         spokenCue = nil
         spokenAt = -.infinity
+        result = nil
+        explanation = nil
+        requestedCue = nil
+        requestedAt = -.infinity
+        explainTask?.cancel()
+        explainTask = nil
+        activityUpdate?.cancel()
+        activityUpdate = nil
+        if let activity { Task { await activity.end(nil, dismissalPolicy: .immediate) } }
+        activity = nil
+        lastCard = nil
+        cardUpdatedAt = -.infinity
         voice.stopSpeaking(at: .immediate)
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         picker.remove(self)
@@ -103,22 +128,73 @@ final class LiveCoach: NSObject, ObservableObject, SCContentSharingPickerObserve
         guard active, session == id else { return }
         guard let advice else {
             previousCue = nil
+            result = nil
+            explanation = nil
+            requestedCue = nil
             status = "Đang chờ ảnh ngang đúng tỷ lệ."
+            publishMenuCard(.waiting)
             return
         }
         status = "Đang cập nhật."
-        result = advice.text
+        if result?.text != advice.text { explanation = nil }
+        if result?.cue != advice.cue { requestedCue = nil }
+        result = advice
         let steadyCue = previousCue == advice.cue
         previousCue = advice.cue
+        if steadyCue || advice.cue == nil {
+            publishMenuCard(.init(summary: advice.summary, advice: advice.detail, explanation: explanation))
+        }
+        guard steadyCue, let cue = advice.cue else { return }
+        requestExplanation(for: advice, cue: cue, session: id)
         let now = ProcessInfo.processInfo.systemUptime
         guard UIApplication.shared.applicationState == .background,
-              steadyCue, let cue = advice.cue, cue != spokenCue, now - spokenAt >= 3 else { return }
+              cue != spokenCue, now - spokenAt >= 3 else { return }
         voice.stopSpeaking(at: .immediate)
         let utterance = AVSpeechUtterance(string: cue)
         utterance.voice = AVSpeechSynthesisVoice(language: "vi-VN")
         voice.speak(utterance)
         spokenCue = cue
         spokenAt = now
+    }
+
+    private func requestExplanation(for advice: CoachReading.Advice, cue: String, session id: UUID) {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard usesLocalAI, explainTask == nil, requestedCue != cue, now - requestedAt >= 10,
+              LocalCoachModel.unavailableMessage == nil else { return }
+        requestedCue = cue
+        requestedAt = now
+        explainTask = Task { [weak self] in
+            let reason = await LocalCoachModel.explain(advice)
+            guard let self, self.session == id else { return }
+            explainTask = nil
+            guard !Task.isCancelled, result?.text == advice.text, let reason else { return }
+            explanation = reason
+            publishMenuCard(.init(summary: advice.summary, advice: advice.detail, explanation: reason))
+        }
+    }
+
+    private func startMenuCard() {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        let oldCards = Activity<CoachActivityAttributes>.activities
+        Task {
+            for card in oldCards { await card.end(nil, dismissalPolicy: .immediate) }
+        }
+        activity = try? Activity.request(attributes: CoachActivityAttributes(),
+                                         content: .init(state: .waiting, staleDate: nil), pushType: nil)
+    }
+
+    private func publishMenuCard(_ card: CoachActivityAttributes.ContentState) {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard let activity, activityUpdate == nil, now - cardUpdatedAt >= 1,
+              lastCard != card || now - cardUpdatedAt >= 4 else { return }
+        lastCard = card
+        cardUpdatedAt = now
+        let id = session
+        activityUpdate = Task { [weak self] in
+            await activity.update(.init(state: card, staleDate: Date.now.addingTimeInterval(8)))
+            guard self?.session == id else { return }
+            self?.activityUpdate = nil
+        }
     }
 
     nonisolated func contentSharingPicker(_ picker: SCContentSharingPicker, didUpdateWith filter: SCContentFilter, for stream: SCStream?) {
@@ -194,19 +270,31 @@ struct LiveCoachControls: View {
     @StateObject private var coach = LiveCoach()
     let calibration: Calibration?
     let plan: CoachPlan
+    let aiEnabled: Bool
 
     var body: some View {
         if coach.active {
             Button("Dừng cập nhật", role: .destructive) { Task { await coach.stop() } }
         } else {
             Button("Bật cập nhật trực tiếp") {
-                if let calibration { coach.present(calibration: calibration, plan: plan) }
+                if let calibration { coach.present(calibration: calibration, plan: plan, aiEnabled: aiEnabled) }
             }
             .disabled(coach.busy || calibration?.isReady != true)
         }
         if !coach.status.isEmpty { Text(coach.status).foregroundStyle(.secondary) }
-        if !coach.result.isEmpty { Text(coach.result) }
-        Text("Cấp quyền chia sẻ, rồi mở TFT ở cùng chiều ngang với ảnh hiệu chỉnh. Nếu cửa hàng đọc được, app sẽ đọc gợi ý mới bằng tiếng Việt.")
+        if let result = coach.result {
+            VStack(alignment: .leading, spacing: 8) {
+                Label(result.summary, systemImage: "circle.grid.cross.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.indigo)
+                Text(result.detail).font(.headline)
+                if let reason = coach.explanation {
+                    Label(reason, systemImage: "sparkles").font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.vertical, 6)
+        }
+        Text("Cấp quyền chia sẻ rồi mở TFT cùng chiều với ảnh hiệu chỉnh. Nhấn giữ thẻ trên Dynamic Island để xem chi tiết khi iOS hiển thị thẻ.")
             .font(.footnote)
             .foregroundStyle(.secondary)
     }

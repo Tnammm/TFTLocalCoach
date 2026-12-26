@@ -14,6 +14,7 @@ private struct CoachView: View {
     @AppStorage(CoachPlan.targetLevelKey) private var targetLevel = CoachPlan.defaultLevel
     @AppStorage(CoachPlan.reserveKey) private var reserve = CoachPlan.defaultReserve
     @AppStorage(Calibration.storageKey) private var savedCalibration = Data()
+    @AppStorage(CoachPlan.aiExplanationsKey) private var aiEnabled = true
     @State private var selection: PhotosPickerItem?
     @State private var screenshot: Data?
     @State private var preview: UIImage?
@@ -22,6 +23,8 @@ private struct CoachView: View {
     @State private var dragBox: CGRect?
     @State private var result = ""
     @State private var processing = false
+    @State private var explanation: String?
+    @State private var explaining = false
 
     var body: some View {
         NavigationStack {
@@ -35,9 +38,18 @@ private struct CoachView: View {
 
                 Section("Cập nhật trực tiếp") {
                     if #available(iOS 27.0, *) {
-                        LiveCoachControls(calibration: Calibration.decode(savedCalibration), plan: plan)
+                        LiveCoachControls(calibration: Calibration.decode(savedCalibration), plan: plan, aiEnabled: aiEnabled)
                     } else {
                         Text("Chế độ trực tiếp cần iOS 27 trở lên. Bạn vẫn có thể phân tích ảnh hoặc dùng Phím tắt.")
+                    }
+                }
+
+                if #available(iOS 26.0, *) {
+                    Section("AI trên iPhone") {
+                        Toggle("Giải thích gợi ý bằng AI", isOn: $aiEnabled)
+                        if let message = LocalCoachModel.unavailableMessage {
+                            Text(message).font(.footnote).foregroundStyle(.secondary)
+                        }
                     }
                 }
 
@@ -45,7 +57,7 @@ private struct CoachView: View {
                     PhotosPicker(selection: $selection, matching: .images) {
                         Label("Chọn ảnh đã mở shop", systemImage: "photo")
                     }
-                    .disabled(processing)
+                    .disabled(processing || explaining)
                     if let preview, let calibration {
                         Picker("Vùng cần đánh dấu", selection: $field) {
                             ForEach(CoachRegion.allCases) { region in
@@ -57,11 +69,15 @@ private struct CoachView: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         Button("Phân tích ảnh này", action: analyzePhoto)
-                            .disabled(!ready || processing)
+                            .disabled(!ready || processing || explaining)
                     }
                     if processing { ProgressView("Đang đọc ảnh…") }
                     if !result.isEmpty {
                         Text(result).textSelection(.enabled)
+                    }
+                    if explaining { ProgressView("AI đang giải thích…") }
+                    if let explanation {
+                        Label(explanation, systemImage: "sparkles").textSelection(.enabled)
                     }
                 }
 
@@ -144,6 +160,7 @@ private struct CoachView: View {
             screenshot = data
             preview = UIImage(cgImage: image)
             result = ""
+            explanation = nil
         } catch {
             if !Task.isCancelled { result = error.localizedDescription }
         }
@@ -152,13 +169,24 @@ private struct CoachView: View {
     private func analyzePhoto() {
         guard let screenshot, let calibration else { return }
         let plan = self.plan
+        let useAI = aiEnabled
         processing = true
+        explanation = nil
         Task { @MainActor in
-            defer { processing = false }
+            defer {
+                processing = false
+                explaining = false
+            }
             do {
-                result = try await Task.detached {
-                    try ScreenshotAnalysis.analyze(screenshot, calibration: calibration, plan: plan)
+                let advice = try await Task.detached {
+                    try ScreenshotAnalysis.recommendation(from: screenshot, calibration: calibration, plan: plan)
                 }.value
+                result = advice.text
+                processing = false
+                if #available(iOS 26.0, *), useAI, advice.cue != nil, LocalCoachModel.unavailableMessage == nil {
+                    explaining = true
+                    explanation = await LocalCoachModel.explain(advice)
+                }
             } catch {
                 result = error.localizedDescription
             }

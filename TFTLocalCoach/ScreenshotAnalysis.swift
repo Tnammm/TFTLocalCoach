@@ -28,8 +28,8 @@ enum ScreenshotAnalysis {
         return image
     }
 
-    static func analyze(_ data: Data, calibration: Calibration, plan: CoachPlan) throws -> String {
-        try reading(image(from: data), calibration: calibration, plan: plan).advice(for: plan)
+    static func recommendation(from data: Data, calibration: Calibration, plan: CoachPlan) throws -> CoachReading.Advice {
+        try reading(image(from: data), calibration: calibration, plan: plan).recommendation(for: plan)
     }
 
     static func reading(_ image: CGImage, calibration: Calibration, plan: CoachPlan) throws -> CoachReading {
@@ -77,7 +77,7 @@ struct AnalyzeTFTScreenshot: AppIntent {
         guard let calibration = Calibration.decode(data), calibration.isReady else {
             return .result(value: "Mở TFT Local Coach để đánh dấu vùng vàng, cấp và cửa hàng trước.")
         }
-        let advice = try ScreenshotAnalysis.analyze(screenshot.data, calibration: calibration, plan: .saved())
-        return .result(value: advice)
+        let advice = try ScreenshotAnalysis.recommendation(from: screenshot.data, calibration: calibration, plan: .saved())
+        return .result(value: advice.text)
     }
 }

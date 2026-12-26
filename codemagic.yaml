@@ -25,6 +25,7 @@ workflows:
           set -eu
           app="$CM_BUILD_DIR/build/iphoneos/TFTLocalCoach.app"
           xcrun lipo -verify_arch arm64 "$app/TFTLocalCoach"
+          xcrun lipo -verify_arch arm64 "$app/PlugIns/CoachMenuWidget.appex/CoachMenuWidget"
           package="$CM_BUILD_DIR/build/package"
           mkdir -p "$package/Payload"
           ditto "$app" "$package/Payload/TFTLocalCoach.app"

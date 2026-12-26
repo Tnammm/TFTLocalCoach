@@ -34,6 +34,7 @@ struct CoachPlan {
     static let championsKey = "coachChampions"
     static let targetLevelKey = "coachTargetLevel"
     static let reserveKey = "coachGoldReserve"
+    static let aiExplanationsKey = "coachAIExplanations"
     static let defaultLevel = 6
     static let defaultReserve = 30
 
@@ -57,8 +58,11 @@ struct CoachReading {
     let shop: [String]
 
     struct Advice: Sendable {
-        let text: String
+        let summary: String
+        let detail: String
         let cue: String?
+
+        var text: String { "\(summary)\n\(detail)" }
     }
 
     init(text: [CoachRegion: [String]]) {
@@ -76,10 +80,6 @@ struct CoachReading {
         shop = text[.shop] ?? []
     }
 
-    func advice(for plan: CoachPlan) -> String {
-        recommendation(for: plan).text
-    }
-
     func recommendation(for plan: CoachPlan) -> Advice {
         let goldLabel = gold.map { String($0) } ?? "?"
         let levelLabel = level.map { String($0) } ?? "?"
@@ -90,7 +90,7 @@ struct CoachReading {
             .filter { !Self.normalized($0).isEmpty }
 
         func result(_ text: String, cue: String? = nil) -> Advice {
-            Advice(text: "\(summary)\n\(text)", cue: cue)
+            Advice(summary: summary, detail: text, cue: cue)
         }
         guard let gold, let level else {
             return result("Chưa đọc chắc vàng hoặc cấp. Kiểm tra vùng đọc.")

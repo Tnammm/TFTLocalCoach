@@ -34,6 +34,7 @@ jobs:
         run: |
           app="$RUNNER_TEMP/iphoneos/TFTLocalCoach.app"
           xcrun lipo -verify_arch arm64 "$app/TFTLocalCoach"
+          xcrun lipo -verify_arch arm64 "$app/PlugIns/CoachMenuWidget.appex/CoachMenuWidget"
           mkdir -p "$RUNNER_TEMP/package/Payload"
           ditto "$app" "$RUNNER_TEMP/package/Payload/TFTLocalCoach.app"
           ditto -c -k --norsrc --keepParent \
