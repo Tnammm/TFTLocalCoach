@@ -1,0 +1,49 @@
+name: Build TFT Local Coach IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Build for iPhone
+        shell: bash
+        run: |
+          xcodebuild -version
+          xcodebuild \
+            -project TFTLocalCoach.xcodeproj \
+            -target TFTLocalCoach \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/iphoneos" \
+            build
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          app="$RUNNER_TEMP/iphoneos/TFTLocalCoach.app"
+          xcrun lipo -verify_arch arm64 "$app/TFTLocalCoach"
+          mkdir -p "$RUNNER_TEMP/package/Payload"
+          ditto "$app" "$RUNNER_TEMP/package/Payload/TFTLocalCoach.app"
+          ditto -c -k --norsrc --keepParent \
+            "$RUNNER_TEMP/package/Payload" "$RUNNER_TEMP/TFTLocalCoach-unsigned.ipa"
+          unzip -tq "$RUNNER_TEMP/TFTLocalCoach-unsigned.ipa"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/TFTLocalCoach-unsigned.ipa
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
