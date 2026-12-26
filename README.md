@@ -50,7 +50,7 @@ Chế độ này phân tích trên iPhone, không lưu hay gửi khung hình. H�
 
 ## Giải thích gợi ý bằng AI
 
-Mở **AI trên iPhone → Giải thích gợi ý bằng AI** trước khi bắt đầu phiên trực tiếp. Trên thiết bị hỗ trợ Apple Intelligence, Apple Foundation Models nhận phần văn bản mà Vision đã đọc và giải thích gợi ý bằng tiếng Việt. Tính năng này cũng hoạt động với ảnh đã lưu trên iOS 26 trở lên nếu model trên máy hỗ trợ tiếng Việt. [Apple Foundation Models](https://developer.apple.com/documentation/foundationmodels/systemlanguagemodel)
+Mở **Menu AI → Chạy AI với tình huống mẫu** để kiểm tra model ngay sau khi cài. Bật **AI trên iPhone → Giải thích gợi ý bằng AI** trước khi bắt đầu phiên trực tiếp. Trên thiết bị hỗ trợ Apple Intelligence, Apple Foundation Models nhận phần văn bản mà Vision đã đọc và giải thích gợi ý bằng tiếng Việt. Tính năng này cũng hoạt động với ảnh đã lưu trên iOS 26 trở lên nếu model trên máy hỗ trợ tiếng Việt. [Apple Foundation Models](https://developer.apple.com/documentation/foundationmodels/systemlanguagemodel)
 
 Coach tính ngay các phương án mua, roll hoặc lên cấp bằng vàng, XP và danh sách tướng bạn chọn. Model bổ sung lời giải thích khi có kết quả, còn gợi ý cơ bản vẫn hiện nếu model bận hoặc chưa sẵn sàng.
 

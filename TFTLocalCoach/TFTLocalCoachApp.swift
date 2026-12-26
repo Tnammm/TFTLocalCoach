@@ -25,10 +25,21 @@ private struct CoachView: View {
     @State private var processing = false
     @State private var explanation: String?
     @State private var explaining = false
+    @State private var showingMenu = false
+    @State private var liveMenuCard: CoachActivityAttributes.ContentState?
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Button {
+                        showingMenu = true
+                    } label: {
+                        Label("Menu AI", systemImage: "sparkles.rectangle.stack")
+                            .font(.headline)
+                    }
+                }
+
                 Section("Kế hoạch đội hình") {
                     TextField("Tướng ưu tiên, cách nhau bằng dấu phẩy", text: $champions)
                         .autocorrectionDisabled()
@@ -38,18 +49,22 @@ private struct CoachView: View {
 
                 Section("Cập nhật trực tiếp") {
                     if #available(iOS 27.0, *) {
-                        LiveCoachControls(calibration: Calibration.decode(savedCalibration), plan: plan, aiEnabled: aiEnabled)
+                        LiveCoachControls(calibration: Calibration.decode(savedCalibration), plan: plan,
+                                          aiEnabled: aiEnabled, menuCard: $liveMenuCard)
                     } else {
                         Text("Chế độ trực tiếp cần iOS 27 trở lên. Bạn vẫn có thể phân tích ảnh hoặc dùng Phím tắt.")
                     }
                 }
 
-                if #available(iOS 26.0, *) {
-                    Section("AI trên iPhone") {
+                Section("AI trên iPhone") {
+                    if #available(iOS 26.0, *) {
                         Toggle("Giải thích gợi ý bằng AI", isOn: $aiEnabled)
                         if let message = LocalCoachModel.unavailableMessage {
                             Text(message).font(.footnote).foregroundStyle(.secondary)
                         }
+                    } else {
+                        Text("Model Apple Intelligence cần iOS 26 trở lên.")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
 
@@ -87,6 +102,9 @@ private struct CoachView: View {
             }
             .navigationTitle("TFT Local Coach")
             .task(id: selection) { await loadPhoto() }
+            .sheet(isPresented: $showingMenu) {
+                CoachMenuPanel(liveCard: liveMenuCard, lastScreenshot: result, screenshotExplanation: explanation)
+            }
         }
     }
 
@@ -189,6 +207,72 @@ private struct CoachView: View {
                 }
             } catch {
                 result = error.localizedDescription
+            }
+        }
+    }
+}
+
+private struct CoachMenuPanel: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var tryingAI = false
+    @State private var demoResult: String?
+    @State private var error: String?
+
+    let liveCard: CoachActivityAttributes.ContentState?
+    let lastScreenshot: String
+    let screenshotExplanation: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("Gợi ý gần nhất") {
+                    if let liveCard {
+                        CoachMenuResult(card: liveCard)
+                    } else if lastScreenshot.isEmpty {
+                        CoachMenuResult(card: .idle)
+                    } else {
+                        Text(lastScreenshot)
+                        if let screenshotExplanation {
+                            Label(screenshotExplanation, systemImage: "sparkles")
+                        }
+                    }
+                }
+                Section("Thử AI trên máy") {
+                    if #available(iOS 26.0, *) {
+                        Button("Chạy AI với tình huống mẫu", action: runDemo)
+                            .disabled(tryingAI)
+                        if tryingAI { ProgressView("AI đang giải thích…") }
+                        if let demoResult { Label(demoResult, systemImage: "sparkles") }
+                        if let message = error ?? LocalCoachModel.unavailableMessage {
+                            Text(message).foregroundStyle(.secondary)
+                        }
+                    } else {
+                        Text("Apple Intelligence cho mục này cần iOS 26 trở lên.")
+                    }
+                }
+                Section("Khi đang mở TFT") {
+                    Text("Bật cập nhật trực tiếp trên iOS 27 trở lên. Nhấn giữ thẻ Dynamic Island khi iOS hiển thị thẻ, hoặc gọi Phím tắt Xem menu TFT trực tiếp.")
+                }
+            }
+            .navigationTitle("Menu AI")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Xong") { dismiss() } } }
+        }
+    }
+
+    @available(iOS 26.0, *)
+    private func runDemo() {
+        demoResult = nil
+        error = LocalCoachModel.unavailableMessage
+        guard error == nil else { return }
+        tryingAI = true
+        let sample = CoachReading(text: [.gold: ["42"], .level: ["Cấp 5"], .experience: ["8/20"], .shop: ["Annie", "Illaoi", "Kennen"]])
+        let advice = sample.recommendation(for: CoachPlan(champions: "Ahri", targetLevel: 6, reserve: 30))
+        Task { @MainActor in
+            defer { tryingAI = false }
+            if let reason = await LocalCoachModel.explain(advice) {
+                demoResult = reason
+            } else {
+                error = "Model chưa tạo được lời giải thích. Vui lòng thử lại."
             }
         }
     }

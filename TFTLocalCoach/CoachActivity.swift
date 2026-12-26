@@ -12,5 +12,6 @@ struct CoachActivityAttributes: ActivityAttributes {
         }
 
         static let waiting = Self(summary: "Đang theo dõi", advice: "Mở cửa hàng trong TFT.", explanation: nil)
+        static let idle = Self(summary: "Chưa có dữ liệu trận", advice: "Bật cập nhật trực tiếp hoặc chọn một ảnh chụp TFT.", explanation: nil)
     }
 }

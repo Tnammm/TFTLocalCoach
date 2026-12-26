@@ -136,8 +136,10 @@ final class LiveCoach: NSObject, ObservableObject, SCContentSharingPickerObserve
             return
         }
         status = "Đang cập nhật."
-        if result?.text != advice.text { explanation = nil }
-        if result?.cue != advice.cue { requestedCue = nil }
+        if result?.cue != advice.cue {
+            requestedCue = nil
+            explanation = nil
+        }
         result = advice
         let steadyCue = previousCue == advice.cue
         previousCue = advice.cue
@@ -167,9 +169,9 @@ final class LiveCoach: NSObject, ObservableObject, SCContentSharingPickerObserve
             let reason = await LocalCoachModel.explain(advice)
             guard let self, self.session == id else { return }
             explainTask = nil
-            guard !Task.isCancelled, result?.text == advice.text, let reason else { return }
+            guard !Task.isCancelled, result?.cue == cue, let current = result, let reason else { return }
             explanation = reason
-            publishMenuCard(.init(summary: advice.summary, advice: advice.detail, explanation: reason))
+            publishMenuCard(.init(summary: current.summary, advice: current.detail, explanation: reason))
         }
     }
 
@@ -271,6 +273,11 @@ struct LiveCoachControls: View {
     let calibration: Calibration?
     let plan: CoachPlan
     let aiEnabled: Bool
+    @Binding var menuCard: CoachActivityAttributes.ContentState?
+
+    private var currentCard: CoachActivityAttributes.ContentState? {
+        coach.result.map { .init(summary: $0.summary, advice: $0.detail, explanation: coach.explanation) }
+    }
 
     var body: some View {
         if coach.active {
@@ -297,5 +304,6 @@ struct LiveCoachControls: View {
         Text("Cấp quyền chia sẻ rồi mở TFT cùng chiều với ảnh hiệu chỉnh. Nhấn giữ thẻ trên Dynamic Island để xem chi tiết khi iOS hiển thị thẻ.")
             .font(.footnote)
             .foregroundStyle(.secondary)
+            .onChange(of: currentCard, initial: true) { _, newCard in menuCard = newCard }
     }
 }
